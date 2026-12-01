@@ -132,7 +132,9 @@ function syncHUD() {
 }
 
 function setActiveView(viewName) {
-  el.viewStreet.classList.toggle('active', viewName === 'street');
+  const showStreet = viewName === 'street' || viewName === 'pocket';
+  el.viewStreet.classList.toggle('active', showStreet);
+  el.viewStreet.classList.toggle('in-pocket', viewName === 'pocket');
   el.viewPocket.classList.toggle('active', viewName === 'pocket');
   el.viewChase.classList.toggle('active', viewName === 'chase');
 }
@@ -159,13 +161,13 @@ const street = new StreetEngine(el.streetCanvas, {
     if (watchedByCop) {
       el.targetTip.textContent = '🚨 ¡Un policía vigila esta zona! Aléjate.';
     } else if (!behind) {
-      el.targetTip.textContent = '👀 Te puede ver. Rodéale por la espalda.';
+      el.targetTip.textContent = '👀 Te puede ver de frente. Busca a alguien de espaldas.';
     } else if (state.bag.length >= getBagCapacity(state)) {
       el.targetTip.textContent = '🎒 Mochila llena. Pasa por el Perista para vender.';
-    } else if (target.dist > 64) {
-      el.targetTip.textContent = '👣 Acércate un poco más por detrás...';
+    } else if (!canPick) {
+      el.targetTip.textContent = '👣 Acércate más (arrastra hacia arriba o pulsa W).';
     } else {
-      el.targetTip.textContent = '✅ ¡Ángulo perfecto! Pulsa METER MANO.';
+      el.targetTip.textContent = '✅ ¡A tiro! Toca a la víctima o pulsa METER MANO.';
     }
 
     const bagFull = state.bag.length >= getBagCapacity(state);
