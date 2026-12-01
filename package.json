@@ -1,0 +1,9 @@
+{
+  "name": "manos-de-seda",
+  "version": "1.0.0",
+  "description": "Simulador táctico de carterista para web y móvil (PWA)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

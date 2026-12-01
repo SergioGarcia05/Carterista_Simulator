@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0e14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Manos de Seda" />
+  <meta name="description" content="Manos de Seda: simulador táctico de carterista para web y móvil. Acecha en la multitud, vacía bolsillos sin hacer ruido y escapa de la policía." />
+
+  <title>Manos de Seda — Simulador de Carterista</title>
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="top-hud">
+      <div class="hud-left">
+        <button id="btn-menu" class="icon-btn" title="Menú / Pausa" aria-label="Abrir menú">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
+          </svg>
+        </button>
+        <div class="brand-pill">
+          <span class="brand-dot"></span>
+          <span id="hud-location-name">Metro Línea 1</span>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill cash" title="Dinero disponible">
+          <span class="stat-icon">€</span>
+          <span id="hud-cash">0</span>
+        </div>
+        <div class="stat-pill bag" title="Botín sin vender en tu mochila">
+          <span class="stat-icon">🎒</span>
+          <span id="hud-bag-count">0/6</span>
+        </div>
+        <div class="stat-pill heat" title="Nivel de búsqueda policial">
+          <span class="stat-icon">🚨</span>
+          <div class="heat-bar"><div id="hud-heat-fill" class="heat-fill"></div></div>
+          <span id="hud-heat-pct">0%</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-sound" class="icon-btn" title="Sonido" aria-label="Alternar sonido">🔊</button>
+        <button id="btn-help" class="icon-btn" title="Cómo jugar" aria-label="Cómo jugar">?</button>
+      </div>
+    </header>
+
+    <!-- Main Stage -->
+    <main class="stage-container">
+      <!-- Street / Crowd Scouting View -->
+      <section id="view-street" class="view active" aria-label="Vista de calle">
+        <canvas id="street-canvas"></canvas>
+
+        <!-- Ambient Noise / Event Banner -->
+        <div id="street-event-banner" class="event-banner hidden">
+          <span id="street-event-icon">🚇</span>
+          <span id="street-event-text">¡Tren entrando! El ruido oculta tus pasos.</span>
+        </div>
+
+        <!-- Target Scan Card (shows when near a victim) -->
+        <div id="target-card" class="target-card hidden">
+          <div class="target-card-header">
+            <span id="target-avatar" class="target-avatar">🧳</span>
+            <div>
+              <div id="target-name" class="target-name">Turista Distraído</div>
+              <div id="target-sub" class="target-sub">Riesgo bajo · Bolsillo amplio</div>
+            </div>
+            <span id="target-loot-badge" class="loot-badge">~80 €</span>
+          </div>
+          <div class="target-card-tip" id="target-tip">Colócate a su espalda para actuar</div>
+        </div>
+
+        <!-- Mobile + Desktop Action Controls Overlay -->
+        <div class="street-controls">
+          <div class="controls-hint desktop-only">
+            <kbd>WASD</kbd> o <kbd>Flechas</kbd> mover · <kbd>Espacio</kbd> meter mano · <kbd>R</kbd> agacharse/esprintar
+          </div>
+          <div class="controls-hint mobile-only">
+            Arrastra en pantalla para moverte · Colócate detrás de una víctima
+          </div>
+          <div class="action-buttons">
+            <button id="btn-distract-street" class="action-fab secondary" title="Lanzar moneda señuelo (tecla 1)">
+              <span>🪙</span>
+              <small id="street-decoys-count">2</small>
+            </button>
+            <button id="btn-pickpocket" class="action-fab primary disabled" disabled>
+              <span class="fab-emoji">🫳</span>
+              <span class="fab-label">METER MANO</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pocket Extraction Minigame View -->
+      <section id="view-pocket" class="view" aria-label="Minijuego de bolsillo">
+        <div class="pocket-hud">
+          <div class="gaze-indicator" id="gaze-indicator">
+            <span id="gaze-icon">😌</span>
+            <div>
+              <div id="gaze-label" class="gaze-label">Distraído</div>
+              <div class="gaze-sub" id="gaze-sub">Desliza con suavidad</div>
+            </div>
+          </div>
+
+          <div class="suspicion-meter">
+            <div class="meter-header">
+              <span>SOSPECHA</span>
+              <span id="suspicion-pct">0%</span>
+            </div>
+            <div class="meter-track">
+              <div id="suspicion-fill" class="meter-fill"></div>
+            </div>
+          </div>
+
+          <button id="btn-abort-pocket" class="abort-btn" title="Retirar mano (Esc)">Retirar</button>
+        </div>
+
+        <div class="pocket-canvas-wrap">
+          <canvas id="pocket-canvas"></canvas>
+          <div id="pocket-freeze-overlay" class="freeze-overlay hidden">
+            <span>👁️ ¡QUIETO! TE ESTÁ SINTIENDO</span>
+          </div>
+        </div>
+
+        <div class="pocket-gadgets">
+          <button id="gadget-decoy" class="gadget-btn" title="Distracción (Tecla 1)">
+            <span class="g-icon">🪙</span>
+            <span class="g-name">Señuelo</span>
+            <span class="g-count" id="g-decoy-count">2</span>
+          </button>
+          <button id="gadget-blade" class="gadget-btn" title="Cuchilla de sastre (Tecla 2)">
+            <span class="g-icon">✂️</span>
+            <span class="g-name">Cuchilla</span>
+            <span class="g-count" id="g-blade-count">1</span>
+          </button>
+          <button id="gadget-silk" class="gadget-btn" title="Polvo de talco / Seda (Tecla 3)">
+            <span class="g-icon">🧤</span>
+            <span class="g-name">Seda 5s</span>
+            <span class="g-count" id="g-silk-count">1</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Police Chase / Escape Minigame Overlay -->
+      <section id="view-chase" class="view chase-view" aria-label="Huida policial">
+        <div class="chase-card">
+          <div class="chase-siren">🚨 ¡TE HAN PILLADO! 🚨</div>
+          <p id="chase-desc">¡Escapa entre la multitud antes de que te alcance el agente!</p>
+          <div class="chase-progress-wrap">
+            <div class="chase-label">Distancia a la salida</div>
+            <div class="chase-track">
+              <div id="chase-fill" class="chase-fill"></div>
+            </div>
+            <div class="chase-timer" id="chase-timer">6.0 s</div>
+          </div>
+          <div id="chase-prompt" class="chase-prompt">¡PULSA RÁPIDO PARA ESPRINTAR!</div>
+          <div class="chase-pad" id="chase-pad">
+            <button class="chase-dir-btn" data-dir="left">⬅️</button>
+            <button class="chase-dir-btn sprint" id="btn-chase-sprint">🏃 ¡CORRER!</button>
+            <button class="chase-dir-btn" data-dir="right">➡️</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar (Mobile & Desktop quick tabs) -->
+    <nav class="bottom-nav" aria-label="Navegación principal">
+      <button class="nav-tab active" data-modal="none" id="nav-street">
+        <span class="nav-icon">🕵️</span>
+        <span class="nav-text">Acechar</span>
+      </button>
+      <button class="nav-tab" data-modal="fence" id="nav-fence">
+        <span class="nav-icon">💎</span>
+        <span class="nav-text">Perista</span>
+        <span id="nav-bag-dot" class="nav-badge hidden">0</span>
+      </button>
+      <button class="nav-tab" data-modal="shop" id="nav-shop">
+        <span class="nav-icon">🛠️</span>
+        <span class="nav-text">Guarida</span>
+      </button>
+      <button class="nav-tab" data-modal="map" id="nav-map">
+        <span class="nav-icon">🗺️</span>
+        <span class="nav-text">Zonas</span>
+      </button>
+      <button class="nav-tab" data-modal="profile" id="nav-profile">
+        <span class="nav-icon">🏆</span>
+        <span class="nav-text">Perfil</span>
+      </button>
+    </nav>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Modal Backdrop & Panels -->
+    <div id="modal-backdrop" class="modal-backdrop hidden">
+      <div class="modal-dialog" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h2 id="modal-title">Título</h2>
+          <button id="modal-close" class="icon-btn" aria-label="Cerrar">✕</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Welcome / Title Overlay -->
+    <div id="splash-screen" class="splash-screen">
+      <div class="splash-card">
+        <div class="splash-emblem">🎩</div>
+        <h1>MANOS DE SEDA</h1>
+        <p class="splash-subtitle">Simulador de Carterista · Web &amp; Móvil</p>
+        <div class="splash-features">
+          <div><span>🕶️</span> Acércate por la espalda sin que te vean</div>
+          <div><span>🫳</span> Extrae el botín sin rozar cremalleras ni llaves</div>
+          <div><span>❄️</span> Quédate inmóvil cuando la víctima sospeche</div>
+          <div><span>💎</span> Vende al Perista y mejora tus herramientas</div>
+        </div>
+        <button id="btn-start-game" class="primary-cta">EMPEZAR GOLPE</button>
+        <button id="btn-install-pwa" class="secondary-cta hidden">📲 Instalar como App</button>
+        <p class="splash-note">Juego de ficción arcade. Todo el progreso se guarda localmente en tu dispositivo.</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
